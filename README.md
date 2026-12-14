@@ -1,6 +1,10 @@
 # Copy That
 
+**Deutsch** · [English](README.en.md)
+
 Copy That importiert Fotos, Videos und Tonaufnahmen von Speicherkarten oder anderen Ordnern. Vor der Übertragung siehst du, was neu ist, wohin jede Datei kommt und wie viel Platz du brauchst.
+
+Copy That imports photos, videos and audio from memory cards or folders. Preview new files, see where each one will go and check how much space you need before you start.
 
 **Windows x64** · Deutsche Oberfläche · [MIT-Lizenz](LICENSE)
 
