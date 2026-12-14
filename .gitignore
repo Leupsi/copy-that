@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-electron/
+*.dmg
+*.exe
+.env
+.env.*
+*.log
+*.pfx
+*.pem
+.DS_Store
+Thumbs.db
