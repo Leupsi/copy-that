@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
+  setLanguage: (language) => ipcRenderer.send('set-language', language),
   openFolder: () => ipcRenderer.invoke('dialog:openFolder'),
   scan: (opts) => ipcRenderer.invoke('scan', opts),
   import: (opts) => ipcRenderer.invoke('import', opts),

@@ -4,6 +4,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { EventEmitter } = require('node:events');
 const { registerTransfer, isImportActive } = require('../electron/transfer');
+const { setLanguage } = require('../electron/language');
 
 async function setup(t) {
   const root = await fs.mkdtemp(path.join(__dirname, 'transfer-case-'));
@@ -38,7 +39,7 @@ test('one video reports actual intermediate byte counts and preserves exact cont
   await fs.utimes(file.fullPath, captured, captured);
   const job = x.run([file]);
   assert.equal(isImportActive(x.sender), true);
-  await assert.rejects(() => x.run([file]), /läuft bereits/);
+  await assert.rejects(() => x.run([file]), /already in progress/);
   assert.deepEqual(await job, { results: [{ id: file.id, ok: true }], cancelled: false });
   assert.equal(isImportActive(x.sender), false);
   assert.ok(x.progress.some(p => p.bytesDone > 0 && p.bytesDone < data.length && p.filesDone === 0));
@@ -95,4 +96,19 @@ test('fallback for volumes without hard links, including a competing destination
   assert.equal(await fs.readFile(normal.targetPath, 'utf8'), 'video');
   assert.equal(await fs.readFile(conflict.targetPath, 'utf8'), 'competing file');
   assert.equal(await fs.readFile(conflict.fullPath, 'utf8'), 'video');
+});
+
+test('I/O errors expose the current language and both translations for a later UI switch', async t => {
+  const x = await setup(t);
+  const missing = await x.item('LOST.MP4', Buffer.from('video'));
+  await fs.unlink(missing.fullPath);
+  for (const language of ['en', 'de']) {
+    setLanguage(x.sender, language);
+    const { results: [failed] } = await x.run([missing]);
+    assert.equal(failed.ok, false);
+    assert.equal(failed.error, failed.localized[language]);
+    assert.match(failed.localized.en, /could not be found/);
+    assert.match(failed.localized.de, /nicht gefunden/);
+    assert.ok(failed.error.includes(missing.fullPath));
+  }
 });

@@ -1,7 +1,7 @@
 {
   "name": "copythat",
-  "version": "6.1.0",
-  "description": "Copy That – Medien-Import-Tool",
+  "version": "6.2.0",
+  "description": "Copy That – Import photos, videos and audio from memory cards",
   "main": "electron/main.js",
   "scripts": {
     "dev": "vite",

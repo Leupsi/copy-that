@@ -1,5 +1,6 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { appError } = require('./language');
 
 const extensions = {
   photos: ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.heic', '.heif', '.tiff', '.tif', '.bmp',
@@ -9,14 +10,14 @@ const extensions = {
 };
 const mediaTypes = new Map(Object.entries(extensions).flatMap(([type, list]) => list.map(ext => [ext, type])));
 const thumbnailDirectory = /^(?:thmbnl|\.?(?:thumbnails?|thumbs))$/i;
-const typeNames = { photos: 'Fotos', videos: 'Videos', audio: 'Audio' };
 const frameMarkers = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
 
-function formatSize(bytes) {
+function formatSize(bytes, language) {
+  const number = (value, digits) => value.toFixed(digits).replace('.', language === 'de' ? ',' : '.');
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
-  return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
+  if (bytes < 1024 ** 2) return `${number(bytes / 1024, 1)} KB`;
+  if (bytes < 1024 ** 3) return `${number(bytes / 1024 ** 2, 1)} MB`;
+  return `${number(bytes / 1024 ** 3, 2)} GB`;
 }
 
 async function smallJpeg(filePath, size) {
@@ -78,7 +79,18 @@ function contains(parent, child) {
   return relative === '' || (!path.isAbsolute(relative) && relative !== '..' && !relative.startsWith('..' + path.sep));
 }
 
-function targetFolder(file, time, mode, src, dst) {
+async function photoFolderName(dst, language) {
+  for (const name of ['Fotos', 'Photos']) {
+    try {
+      if ((await fs.stat(path.join(dst, name))).isDirectory()) return name;
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+  }
+  return language === 'de' ? 'Fotos' : 'Photos';
+}
+
+function targetFolder(file, time, mode, src, dst, typeNames) {
   if (mode === 'flat') return dst;
   if (mode === 'mirror') return path.join(dst, path.relative(src, path.dirname(file.fullPath)));
   const day = [time.getFullYear(), String(time.getMonth() + 1).padStart(2, '0'), String(time.getDate()).padStart(2, '0')].join('-');
@@ -103,11 +115,11 @@ async function chooseTarget(dir, name, size, reserved) {
   }
 }
 
-async function scan({ src, dst, fileFilter = 'all', folderMode = 'date_day', includeThumbnails = false }) {
-  if (!src?.trim() || !dst?.trim()) throw new Error('Bitte Quelle und Ziel auswählen.');
+async function scan({ src, dst, fileFilter = 'all', folderMode = 'date_day', includeThumbnails = false }, language = 'en') {
+  if (!src?.trim() || !dst?.trim()) throw appError(language, 'Choose a source and a destination.', 'Bitte Quelle und Ziel auswählen.');
   src = await fs.realpath(path.resolve(src));
   dst = await resolveDestination(path.resolve(dst));
-  if (contains(src, dst) || contains(dst, src)) throw new Error('Quelle und Ziel müssen getrennte Ordner sein.');
+  if (contains(src, dst) || contains(dst, src)) throw appError(language, 'Source and destination must be separate folders.', 'Quelle und Ziel müssen getrennte Ordner sein.');
   const files = [];
   const videos = new Set();
   const filterByType = Object.hasOwn(extensions, fileFilter);
@@ -121,6 +133,7 @@ async function scan({ src, dst, fileFilter = 'all', folderMode = 'date_day', inc
       skippedFolders++;
       return;
     }
+    // Keep collision suffixes stable for libraries created by earlier German releases.
     entries.sort((a, b) => a.name.localeCompare(b.name, 'de'));
     for (const entry of entries) {
       const fullPath = path.join(dir, entry.name);
@@ -139,6 +152,10 @@ async function scan({ src, dst, fileFilter = 'all', folderMode = 'date_day', inc
     }
   }
   await visit(src);
+  const typeNames = { videos: 'Videos', audio: 'Audio' };
+  if (folderMode === 'type_date' && files.some(file => file.type === 'photos')) {
+    typeNames.photos = await photoFolderName(dst, language);
+  }
   const items = [];
   const reserved = new Set();
   const resolvedFolders = new Map();
@@ -150,19 +167,21 @@ async function scan({ src, dst, fileFilter = 'all', folderMode = 'date_day', inc
       skippedThumbnails++;
       continue;
     }
-    const plannedDir = targetFolder(file, stat.mtime, folderMode, src, dst);
+    const plannedDir = targetFolder(file, stat.mtime, folderMode, src, dst, typeNames);
     if (!resolvedFolders.has(plannedDir)) {
       const actualDir = await resolveDestination(plannedDir);
-      if (!contains(dst, actualDir)) throw new Error(`Der Zielordner verweist auf einen Ordner außerhalb des Importziels: ${plannedDir}`);
+      if (!contains(dst, actualDir)) throw appError(language,
+        'The folder points outside the selected destination: ' + plannedDir,
+        'Der Zielordner verweist auf einen Ordner außerhalb des Importziels: ' + plannedDir);
       resolvedFolders.set(plannedDir, actualDir);
     }
     const targetDir = resolvedFolders.get(plannedDir);
     const { targetPath, status } = await chooseTarget(targetDir, file.name, stat.size, reserved);
     if (status === 'neu') totalBytes += stat.size;
     items.push({ id: file.fullPath, status, name: file.name, folder: path.relative(dst, targetDir) || '.',
-      size: formatSize(stat.size), sizeBytes: stat.size, fullPath: file.fullPath, targetDir, targetPath });
+      size: formatSize(stat.size, language), sizeBytes: stat.size, fullPath: file.fullPath, targetDir, targetPath });
   }
-  return { items, totalSize: formatSize(totalBytes), skippedThumbnails, skippedFolders };
+  return { items, totalSize: formatSize(totalBytes, language), skippedThumbnails, skippedFolders };
 }
 
 module.exports = { scan };

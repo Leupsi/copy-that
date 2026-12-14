@@ -33,7 +33,11 @@ button {display:inline-flex;align-items:center;justify-content:center;gap:7px}
 h1, h2, p {margin:0}
 h1 {font-size:clamp(20px,2.4vw,25px);font-weight:690;letter-spacing:-.06em;white-space:nowrap;line-height:1.2}
 .product-area {font-size:12px;color:var(--subtle);border-left:1px solid var(--edge);padding-left:12px;margin-left:4px;line-height:20px}
-.mode-switch {display:flex;background:#111516;border:1px solid var(--edge);border-radius:8px;padding:3px}
+.mode-switch {display:flex;margin-left:auto;background:#111516;border:1px solid var(--edge);border-radius:8px;padding:3px}
+.language-switch {display:flex;align-items:center;gap:2px;flex:none;border-left:1px solid var(--edge);padding-left:10px}
+.language-switch button {min-width:31px;height:29px;font-size:11px;font-weight:650;letter-spacing:.025em;border-radius:5px;color:var(--subtle)}
+.language-switch button:hover {background:#29312c;color:var(--ink)}
+.language-switch button[aria-pressed=true] {background:#2e392a;color:var(--lime)}
 .mode-switch button {font-size:12px;font-weight:600;min-height:28px;padding:4px 11px;color:var(--subtle);border-radius:5px}
 .mode-switch button[aria-pressed=true] {color:var(--ink);background:#36403b;box-shadow:0 1px 3px #0005}
 .mode-switch button:not(:disabled):hover {color:white}

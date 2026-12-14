@@ -1,6 +1,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
+const { appError, getLanguage, describeError, localizedHandler } = require('./language');
 
 const CHUNK_SIZE = 1024 * 1024;
 const jobs = new Map();
@@ -30,7 +31,7 @@ async function publish(stagingPath, targetPath) {
   }
 }
 
-async function transferFile(item, mode, signal, buffer, onWrite) {
+async function transferFile(item, mode, signal, buffer, language, onWrite) {
   signal.throwIfAborted();
   const source = await fs.open(item.fullPath, 'r');
   let stagingPath;
@@ -38,14 +39,14 @@ async function transferFile(item, mode, signal, buffer, onWrite) {
   try {
     snapshot = await source.stat();
     if (!snapshot.isFile() || snapshot.size !== item.sizeBytes) {
-      throw new Error('Die Quelle hat sich seit der Vorschau geändert. Bitte erneut scannen.');
+      throw appError(language, 'The source changed after the preview. Scan again.', 'Die Quelle hat sich seit der Vorschau geändert. Bitte erneut scannen.');
     }
 
     const destination = path.dirname(item.targetPath);
     await fs.mkdir(destination, { recursive: true });
     try {
       await fs.lstat(item.targetPath);
-      throw new Error('Im Ziel ist bereits eine Datei mit diesem Namen vorhanden.');
+      throw appError(language, 'A file with this name already exists at the destination.', 'Im Ziel ist bereits eine Datei mit diesem Namen vorhanden.');
     } catch (error) {
       if (error.code !== 'ENOENT') throw error;
     }
@@ -58,19 +59,19 @@ async function transferFile(item, mode, signal, buffer, onWrite) {
       while (written < snapshot.size) {
         signal.throwIfAborted();
         const { bytesRead } = await source.read(buffer, 0, Math.min(buffer.length, snapshot.size - written));
-        if (!bytesRead) throw new Error('Die Quelldatei wurde beim Lesen kürzer.');
+        if (!bytesRead) throw appError(language, 'The source file became shorter while reading.', 'Die Quelldatei wurde beim Lesen kürzer.');
         let offset = 0;
         while (offset < bytesRead) {
           signal.throwIfAborted();
           const { bytesWritten } = await output.write(buffer, offset, bytesRead - offset);
-          if (!bytesWritten) throw new Error('Schreiben auf das Ziel fehlgeschlagen.');
+          if (!bytesWritten) throw appError(language, 'Writing to the destination failed.', 'Schreiben auf das Ziel fehlgeschlagen.');
           offset += bytesWritten;
           written += bytesWritten;
           onWrite(written);
         }
       }
       if (!sameFileVersion(snapshot, await source.stat())) {
-        throw new Error('Die Quelldatei wurde während des Transfers geändert.');
+        throw appError(language, 'The source file changed during the transfer.', 'Die Quelldatei wurde während des Transfers geändert.');
       }
       await output.utimes(snapshot.atime, snapshot.mtime);
       await output.sync();
@@ -90,19 +91,21 @@ async function transferFile(item, mode, signal, buffer, onWrite) {
   if (mode === 'move') {
     try {
       if (!sameFileVersion(snapshot, await fs.lstat(item.fullPath))) {
-        throw new Error('Die Quelldatei wurde seit dem Kopieren geändert.');
+        throw appError(language, 'The source file has changed since it was copied.', 'Die Quelldatei wurde seit dem Kopieren geändert.');
       }
       await fs.unlink(item.fullPath);
     } catch (error) {
-      throw new Error('Zieldatei vollständig kopiert. Entfernen der Quelle fehlgeschlagen: ' + error.message);
+      const reason = describeError(error);
+      throw appError(language, 'Copy completed. Removing the source failed: ' + reason.en,
+        'Zieldatei vollständig kopiert. Entfernen der Quelle fehlgeschlagen: ' + reason.de);
     }
   }
 }
 
-async function runTransfer({ items, mode }, signal, report) {
-  if (!Array.isArray(items) || !['copy', 'move'].includes(mode)) throw new Error('Ungültiger Importauftrag.');
+async function runTransfer({ items, mode }, signal, language, report) {
+  if (!Array.isArray(items) || !['copy', 'move'].includes(mode)) throw appError(language, 'Invalid import request.', 'Ungültiger Importauftrag.');
   const totalBytes = items.reduce((sum, item) => {
-    if (!Number.isSafeInteger(item.sizeBytes) || item.sizeBytes < 0) throw new Error('Ungültige Dateigröße.');
+    if (!Number.isSafeInteger(item.sizeBytes) || item.sizeBytes < 0) throw appError(language, 'Invalid file size.', 'Ungültige Dateigröße.');
     return sum + item.sizeBytes;
   }, 0);
   const buffer = Buffer.allocUnsafe(CHUNK_SIZE);
@@ -123,7 +126,7 @@ async function runTransfer({ items, mode }, signal, report) {
     progress(name, 0, true);
     let firstWrite = true;
     try {
-      await transferFile(item, mode, signal, buffer, written => {
+      await transferFile(item, mode, signal, buffer, language, written => {
         progress(name, written, firstWrite);
         firstWrite = false;
       });
@@ -135,7 +138,8 @@ async function runTransfer({ items, mode }, signal, report) {
         progress(name, 0, true);
         break;
       }
-      results.push({ id: item.id, ok: false, error: error.message });
+      const localized = describeError(error);
+      results.push({ id: item.id, ok: false, error: localized[language], localized });
     }
     progress(name, 0, true);
   }
@@ -143,21 +147,22 @@ async function runTransfer({ items, mode }, signal, report) {
 }
 
 function registerTransfer(ipcMain) {
-  ipcMain.handle('import', async ({ sender }, request) => {
-    if (jobs.has(sender)) throw new Error('Ein Import läuft bereits.');
+  ipcMain.handle('import', localizedHandler(async ({ sender }, request) => {
+    const language = getLanguage(sender);
+    if (jobs.has(sender)) throw appError(language, 'An import is already in progress.', 'Ein Import läuft bereits.');
     const controller = new AbortController();
     const stop = () => controller.abort();
     jobs.set(sender, controller);
     sender.once('destroyed', stop);
     try {
-      return await runTransfer(request, controller.signal, progress => {
+      return await runTransfer(request, controller.signal, language, progress => {
         if (!sender.isDestroyed()) sender.send('import-progress', progress);
       });
     } finally {
       sender.removeListener('destroyed', stop);
       jobs.delete(sender);
     }
-  });
+  }));
   ipcMain.handle('cancel-import', ({ sender }) => jobs.get(sender)?.abort());
 }
 

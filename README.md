@@ -1,35 +1,39 @@
 # Copy That
 
-**Deutsch** · [English](README.en.md)
+**English** · [Deutsch](README.de.md)
 
-Copy That importiert Fotos, Videos und Tonaufnahmen von Speicherkarten oder anderen Ordnern. Vor der Übertragung siehst du, was neu ist, wohin jede Datei kommt und wie viel Platz du brauchst.
+Copy That imports photos, RAW files, videos and audio from memory cards or folders. Preview new files, see where each one will go and check how much space you need before you start.
 
-Copy That imports photos, videos and audio from memory cards or folders. Preview new files, see where each one will go and check how much space you need before you start.
+**Windows x64** · English and German · [MIT license](LICENSE)
 
-**Windows x64** · Deutsche Oberfläche · [MIT-Lizenz](LICENSE)
+**[Download Copy That 6.2.0 for Windows](https://github.com/Leupsi/copy-that/releases/download/v6.2.0/Copy-That-Setup-6.2.0-x64.exe)** · [Release notes and SHA-256 checksum](https://github.com/Leupsi/copy-that/releases/tag/v6.2.0)
 
-**[Copy That 6.1.0 für Windows herunterladen](https://github.com/Leupsi/copy-that/releases/download/v6.1.0/Copy-That-Setup-6.1.0-x64.exe)** · [Versionshinweise und SHA-256-Prüfsumme](https://github.com/Leupsi/copy-that/releases/tag/v6.1.0)
+![Import preview showing six new files, two existing files and three skipped video thumbnails](docs/import.png)
 
-![Importvorschau mit sechs neuen Dateien, zwei vorhandenen Aufnahmen und drei ausgelassenen Video-Vorschaubildern](docs/import.png)
+## Choose a language
 
-## Erster Import
+Copy That starts in English. Select **DE** in the top right to switch to German or **EN** to switch back. The app remembers your choice the next time you open it.
 
-1. Wähle die Speicherkarte als **Quelle** und einen getrennten Ordner als **Ziel**.
-2. Unter **Importoptionen** kannst du die Dateitypen und die Zielstruktur festlegen. Du kannst nach Datum oder nach Medientyp und Datum sortieren, die Ordnerstruktur der Karte übernehmen oder alles direkt im Ziel ablegen. Für die Datumsordner zählt das Änderungsdatum der Datei.
-3. Klicke auf **Vorschau erstellen**. Prüfe die Zielordner und die als vorhanden markierten Dateien.
-4. Starte den Import mit **Kopieren** oder **Verschieben**. Der Fortschrittsbalken zeigt auch bei einer einzelnen großen Videodatei, wie viele Bytes bereits geschrieben wurden.
+## Your first import
 
-Beim **Verschieben** entfernt Copy That jede erfolgreich übertragene Datei aus der Quelle. Bei einem Abbruch bleiben abgeschlossene Übertragungen erhalten. Die laufende Teilkopie wird aufgeräumt. Für einen neuen Versuch kannst du die Vorschau erneut erstellen.
+1. Select your memory card under **Source** and a separate folder under **Destination**.
+2. Open **Import options** to choose file types and a folder layout. You can group files by date or by media type and date, keep the card’s folder structure or put everything in one folder. Date folders use each file’s last modified date.
+3. Click **Create preview**. Check the destination folders and files marked **Existing**.
+4. Choose **Copy** or **Move**, then click the button at the bottom right to start. The progress bar tracks bytes written, even when you’re transferring a single large video.
 
-## Welche Dateien überspringt Copy That?
+When you group files by **Type and date**, Copy That reuses an existing `Photos` or `Fotos` folder even after you switch languages.
 
-**Video-Vorschaubilder.** Manche Kameras legen zu einem Video wie `C0042.MP4` ein kleines JPEG ab. Copy That erkennt typische Namensmuster, Kameraordner wie `THMBNL` und kleine JPEGs mit passendem Videonamen. Die Vorschau zeigt die Anzahl der ausgelassenen Bilder. Falls du ein solches Bild brauchst, aktiviere **Video-Vorschaubilder mitnehmen** und erstelle die Vorschau erneut.
+When you choose **Move**, Copy That removes each file from the source once it has been successfully copied. If you cancel, completed transfers stay in place and Copy That removes the partial copy of the current file. Create a fresh preview to try again.
 
-**Vorhandene Dateien.** Stimmen Zielpfad und Dateigröße überein, gilt die Datei als vorhanden. Der Scan vergleicht den Dateiinhalt dabei nicht. Bei gleichem Namen und abweichender Größe erhält die neue Datei einen Zusatz wie `(2)`.
+## Which files does Copy That skip?
 
-## Aus dem Quellcode starten
+**Video thumbnails.** Some cameras save a small JPEG alongside a video such as `C0042.MP4`. Copy That looks for common naming patterns, camera folders such as `THMBNL` and small JPEGs that share a video’s base name. The preview shows how many thumbnails were skipped. To include them, enable **Include video thumbnails** in the import options and create a fresh preview.
 
-Für die Entwicklung brauchst du Node.js 22 oder neuer und npm. Führe die folgenden Befehle im Projektordner aus.
+**Existing files.** Copy That treats a matching destination path and file size as an existing file. The scan does not compare file contents. If the name matches but the size differs, Copy That adds a suffix such as `(2)` to the new file’s name.
+
+## Run from source
+
+Install Node.js 22 or later and npm, then run these commands in the project folder.
 
 ```sh
 npm ci
@@ -38,14 +42,14 @@ npm run build
 npx electron .
 ```
 
-`npm run dev` startet eine Browser-Demo mit Beispieldaten. Für den Zugriff auf lokale Ordner verwendest du die Electron-App.
+`npm run dev` opens a browser demo with sample data. Use the Electron app to access local folders.
 
-Unter Windows erzeugt `npm run electron:build:win` den Installer in `dist-electron/`. Die Konfiguration enthält auch ein macOS-Buildziel. Version 6.1.0 wurde unter Windows getestet.
+On Windows, `npm run electron:build:win` creates the installer in `dist-electron/`. The project also includes a macOS build target. Version 6.2.0 was tested on Windows.
 
-## Mitmachen
+## Contributing
 
-[Fehlerberichte](https://github.com/Leupsi/copy-that/issues) und Pull Requests sind willkommen. Wenn ein Vorschaubild falsch erkannt wird, helfen das Kameramodell, die Ordnerstruktur und ein Beispiel für das Dateinamenpaar. Dafür reichen anonymisierte Namen.
+[Bug reports](https://github.com/Leupsi/copy-that/issues) and pull requests are welcome. If Copy That misidentifies a thumbnail, please include the camera model, folder structure and a sample pair of filenames. Anonymized filenames are fine.
 
-## Lizenz
+## License
 
-Copyright © 2026 leupsi.com. Copy That steht unter der [MIT-Lizenz](LICENSE).
+Copyright © 2026 leupsi.com. Copy That is available under the [MIT license](LICENSE).

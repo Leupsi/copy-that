@@ -65,6 +65,29 @@ test('name collisions resolve consistently across rescans', async t => {
 
 test('nested destinations including a non-existing destination are rejected', async t => {
   const paths = await setup(t, { 'DCIM/clip.mp4': 'video' });
-  await assert.rejects(() => scan({ ...paths, dst: paths.src }), /getrennte Ordner/);
-  await assert.rejects(() => scan({ ...paths, dst: path.join(paths.src, 'new', 'nested') }), /getrennte Ordner/);
+  await assert.rejects(() => scan({ ...paths, dst: paths.src }), /separate folders/);
+  await assert.rejects(() => scan({ ...paths, dst: path.join(paths.src, 'new', 'nested') }, 'de'), /getrennte Ordner/);
+});
+
+test('type/date uses the selected language for new libraries and respects existing photo folders', async t => {
+  const paths = await setup(t, { 'photo.jpg': Buffer.alloc(1536) });
+  const options = { ...paths, folderMode: 'type_date' };
+  const en = await scan(options);
+  const de = await scan(options, 'de');
+  assert.equal(en.items[0].folder.split(path.sep)[0], 'Photos');
+  assert.equal(de.items[0].folder.split(path.sep)[0], 'Fotos');
+  assert.equal(en.totalSize, '1.5 KB');
+  assert.equal(de.totalSize, '1,5 KB');
+  await fs.mkdir(en.items[0].targetDir, { recursive: true });
+  await fs.copyFile(en.items[0].fullPath, en.items[0].targetPath);
+  const switched = await scan(options, 'de');
+  assert.equal(switched.items[0].status, 'vorhanden');
+  assert.equal(switched.items[0].targetPath, en.items[0].targetPath);
+  await fs.mkdir(de.items[0].targetDir, { recursive: true });
+  await fs.copyFile(de.items[0].fullPath, de.items[0].targetPath);
+  for (const language of ['en', 'de']) {
+    const both = await scan(options, language);
+    assert.equal(both.items[0].targetPath, de.items[0].targetPath);
+    assert.equal(both.items[0].status, 'vorhanden');
+  }
 });
