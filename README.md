@@ -4,7 +4,7 @@ Copy That importiert Fotos, Videos und Tonaufnahmen von Speicherkarten oder ande
 
 **Windows x64** · Deutsche Oberfläche · [MIT-Lizenz](LICENSE)
 
-Lade unter **Releases** die Datei `Copy-That-Setup-6.1.0-x64.exe` herunter und öffne sie, um Copy That zu installieren.
+**[Copy That 6.1.0 für Windows herunterladen](https://github.com/Leupsi/copy-that/releases/download/v6.1.0/Copy-That-Setup-6.1.0-x64.exe)** · [Versionshinweise und SHA-256-Prüfsumme](https://github.com/Leupsi/copy-that/releases/tag/v6.1.0)
 
 ![Importvorschau mit sechs neuen Dateien, zwei vorhandenen Aufnahmen und drei ausgelassenen Video-Vorschaubildern](docs/import.png)
 
@@ -40,7 +40,7 @@ Unter Windows erzeugt `npm run electron:build:win` den Installer in `dist-electr
 
 ## Mitmachen
 
-Fehlerberichte und Pull Requests sind willkommen. Wenn ein Vorschaubild falsch erkannt wird, helfen das Kameramodell, die Ordnerstruktur und ein Beispiel für das Dateinamenpaar. Dafür reichen anonymisierte Namen.
+[Fehlerberichte](https://github.com/Leupsi/copy-that/issues) und Pull Requests sind willkommen. Wenn ein Vorschaubild falsch erkannt wird, helfen das Kameramodell, die Ordnerstruktur und ein Beispiel für das Dateinamenpaar. Dafür reichen anonymisierte Namen.
 
 ## Lizenz
 
